@@ -593,13 +593,25 @@ btnNo.addEventListener("click", function(e){ /* 实在点到了，也躲开 */
   }
 });
 
-/* 开始计时：记录「我愿意」时刻（存 localStorage，刷新也不断档；想清零可在控制台执行 localStorage.removeItem('loveStart')） */
+/* ============================================================
+   💗 在一起的起点（固定写死，换手机/换浏览器/清缓存都不会归零）
+   ------------------------------------------------------------
+   2026-12-01 是你们在一起的第 100 天，所以起点是 2026-08-24。
+   如果想按立冬页里写的 9 月 10 日（表白成功那天）算，
+   把下面这行改成 "2026-09-10T00:00:00+08:00" 即可。
+   ============================================================ */
+var LOVE_START = "2026-08-24T00:00:00+08:00";
+
 function getStart(){
+  var fixed = Date.parse(LOVE_START);
+  if (!isFinite(fixed)) fixed = Date.now();
   try{
-    var saved = localStorage.getItem("loveStart");
-    if(saved) return parseInt(saved,10)||null;
+    var saved = parseInt(localStorage.getItem("loveStart"), 10);
+    /* 只有「比固定日期更早」的真实记录才优先；
+       如果 localStorage 里是今天刚被重置出来的新日期，一律忽略。 */
+    if (saved > 0 && saved < fixed) return saved;
   }catch(err){}
-  return null;
+  return fixed;
 }
 function saveStart(t){
   try{ localStorage.setItem("loveStart", String(t)); }catch(err){}
@@ -636,8 +648,8 @@ btnYes.addEventListener("click", function(){ accept(); });
 function accept(){
   if(accepted) return;
   accepted = true;
-  /* 记录开始时间 */
-  var start = getStart() || Date.now();
+  /* 记录开始时间：永远用固定的起点，避免「在另一台设备点一下就从今天重算」 */
+  var start = getStart();
   saveStart(start);
   renderLetter();
 

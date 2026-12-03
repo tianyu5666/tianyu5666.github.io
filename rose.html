@@ -174,7 +174,7 @@ var CONFIG = {
 
   /* —— 💗 创意二：和那封信同步的「在一起」计时 —— */
   syncKey: "loveStart",      // 与那封信共用同一个开始时刻（她点下「我愿意」的那一秒）
-  sinceFallback: "",         // 兜底日期，如 "2026-09-15"；留空 = 没记录就整行不显示
+  sinceFallback: "2026-08-24", // 兜底日期：换设备/清缓存也不会归零（与首页固定起点一致）
   sinceLabel: "在一起的第",  // 文案前半（与信上一致）
   sinceUnit: "天",           // 文案后半
   sinceClock: true,          // 再跟一个和信上同步走动的时钟
@@ -791,17 +791,22 @@ function heartbeatScale(t){
    · 同一个站点 → 同源 → 自动同步；换设备/换浏览器时用 sinceFallback 兜底
    · 完全没有记录时，这一行干脆不出现（不编造一个假日期） */
 function loveStart(){
+  var v = 0, f = 0;
   try{
-    var v = parseInt(localStorage.getItem(CONFIG.syncKey), 10);
-    if (v > 0) return v;
+    var raw = parseInt(localStorage.getItem(CONFIG.syncKey), 10);
+    if (raw > 0) v = raw;
   }catch(e){}
-  var f = CONFIG.sinceFallback;
-  if (typeof f === "string" && f){
-    var d = Date.parse(f + (f.length <= 10 ? "T00:00:00" : ""));
-    if (d > 0) return d;
-  } else if (typeof f === "number" && f > 0){
-    return f;
+  var fb = CONFIG.sinceFallback;
+  if (typeof fb === "string" && fb){
+    var d = Date.parse(fb + (fb.length <= 10 ? "T00:00:00" : ""));
+    if (d > 0) f = d;
+  } else if (typeof fb === "number" && fb > 0){
+    f = fb;
   }
+  /* 用更早的那个：fixed 兜底日期不会被「今天刚重置」覆盖 */
+  if (v > 0 && f > 0) return Math.min(v, f);
+  if (v > 0) return v;
+  if (f > 0) return f;
   return 0;
 }
 function pad2(n){ return (n < 10 ? "0" : "") + n; }
